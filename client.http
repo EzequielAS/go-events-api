@@ -1,0 +1,15 @@
+@baseUrl = http://localhost:3333
+
+GET {{baseUrl}}/events
+
+###
+
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{
+  "name": "Play videogame",
+  "description": "New description",
+  "location": "Silly street, 100",
+  "datetime": "2026-01-01T15:30:00.000Z"
+}
