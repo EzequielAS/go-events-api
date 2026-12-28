@@ -1,19 +1,27 @@
 package main
 
 import (
-	"go-events-api/models"
 	"net/http"
 
+	"github.com/EzequielAS/go-events-api/adapters/storage/in-memory/repository"
+	"github.com/EzequielAS/go-events-api/core/domain"
+	"github.com/EzequielAS/go-events-api/core/service"
 	"github.com/gin-gonic/gin"
 )
 
-func getEvents(ctx *gin.Context) {
-	events := models.GetAllEvents()
+func getEvents(ctx *gin.Context, eventService *service.EventService) {
+	events, err := eventService.ListEvents(ctx)
+
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, err.Error())
+		return
+	}
+
 	ctx.JSON(http.StatusOK, events)
 }
 
-func createEvent(ctx *gin.Context) {
-	var event models.Event
+func createEvent(ctx *gin.Context, eventService *service.EventService) {
+	var event domain.Event
 	err := ctx.ShouldBindJSON(&event)
 
 	if err != nil {
@@ -26,19 +34,22 @@ func createEvent(ctx *gin.Context) {
 	event.ID = 1
 	event.UserId = 1
 
-	event.Save()
+	eventService.CreateEvent(ctx, &event)
 
 	ctx.JSON(http.StatusCreated, gin.H{
 		"message": "Event created!",
-		"event": event,
+		"event":   event,
 	})
 }
 
 func main() {
 	server := gin.Default()
 
-	server.GET("/events", getEvents)
-	server.POST("/events", createEvent)
+	eventRepository := repository.NewEventInMemoryRepository()
+	eventService := service.NewEventService(eventRepository)
+
+	server.GET("/events", func(ctx *gin.Context) { getEvents(ctx, eventService) })
+	server.POST("/events", func(ctx *gin.Context) { createEvent(ctx, eventService) })
 
 	server.Run(":3333")
 }
